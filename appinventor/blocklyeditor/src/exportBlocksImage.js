@@ -78,7 +78,7 @@ goog.require('goog.Timer');
 
     for (var i = 0; i < textAreas.length; i++)
       {
-        textAreas[i].innerHTML = textAreas[i].value;
+        textAreas[i].textContent = textAreas[i].value;
       }
 
     var clone = el.cloneNode(true);
