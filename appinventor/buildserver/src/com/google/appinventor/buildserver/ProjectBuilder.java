@@ -231,21 +231,29 @@ public final class ProjectBuilder {
   private ArrayList<String> extractProjectFiles(ZipFile inputZip, File projectRoot)
       throws IOException {
     ArrayList<String> projectFileNames = Lists.newArrayList();
+    File canonicalProjectRoot = projectRoot.getCanonicalFile();
+    String canonicalProjectRootPath = canonicalProjectRoot.getPath() + File.separator;
     Enumeration<? extends ZipEntry> inputZipEnumeration = inputZip.entries();
     while (inputZipEnumeration.hasMoreElements()) {
       ZipEntry zipEntry = inputZipEnumeration.nextElement();
       final InputStream extractedInputStream = inputZip.getInputStream(zipEntry);
       File extractedFile = new File(projectRoot, zipEntry.getName());
-      LOG.info("extracting " + extractedFile.getAbsolutePath() + " from input zip");
-      Files.createParentDirs(extractedFile); // Do I need this?
+      File canonicalExtractedFile = extractedFile.getCanonicalFile();
+      String canonicalExtractedPath = canonicalExtractedFile.getPath();
+      if (!canonicalExtractedPath.equals(canonicalProjectRoot.getPath())
+          && !canonicalExtractedPath.startsWith(canonicalProjectRootPath)) {
+        throw new IOException("Bad zip entry: " + zipEntry.getName());
+      }
+      LOG.info("extracting " + canonicalExtractedFile.getAbsolutePath() + " from input zip");
+      Files.createParentDirs(canonicalExtractedFile); // Do I need this?
       Files.copy(
           new InputSupplier<InputStream>() {
             public InputStream getInput() throws IOException {
               return extractedInputStream;
             }
           },
-          extractedFile);
-      projectFileNames.add(extractedFile.getPath());
+          canonicalExtractedFile);
+      projectFileNames.add(canonicalExtractedFile.getPath());
     }
     return projectFileNames;
   }
