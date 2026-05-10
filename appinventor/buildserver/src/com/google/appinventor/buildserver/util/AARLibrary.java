@@ -236,30 +236,38 @@ public class AARLibrary {
       if (!basedir.exists() && !basedir.mkdirs()) {
         throw new IOException("Unable to create directory for AAR package: " + basedir);
       }
+      File canonicalBaseDir = basedir.getCanonicalFile();
+      String canonicalBasePath = canonicalBaseDir.getPath();
       InputStream input = null;
       OutputStream output = null;
       Enumeration<? extends ZipEntry> i = zip.entries();
       while (i.hasMoreElements()) {
         ZipEntry entry = i.nextElement();
         File target = new File(basedir, entry.getName());
-        if (entry.isDirectory() && !target.exists() && !target.mkdirs()) {
+        File canonicalTarget = target.getCanonicalFile();
+        String canonicalTargetPath = canonicalTarget.getPath();
+        if (!canonicalTargetPath.equals(canonicalBasePath) &&
+            !canonicalTargetPath.startsWith(canonicalBasePath + File.separator)) {
+          throw new IOException("Bad zip entry: " + entry.getName());
+        }
+        if (entry.isDirectory() && !canonicalTarget.exists() && !canonicalTarget.mkdirs()) {
           throw new IOException("Unable to create directory " + path.getAbsolutePath());
         } else if (!entry.isDirectory()) {
           try {
             // Need to make sure the parent directory is present. Files can appear
             // in a ZIP (AAR) file without an explicit directory object
-            File parentDir = target.getParentFile();
+            File parentDir = canonicalTarget.getParentFile();
             if (!parentDir.exists()) {
               parentDir.mkdirs();
             }
-            output = new FileOutputStream(target);
+            output = new FileOutputStream(canonicalTarget);
             input = zip.getInputStream(entry);
             IOUtils.copy(input, output);
           } finally {
             IOUtils.closeQuietly(input);
             IOUtils.closeQuietly(output);
           }
-          catalog(target);
+          catalog(canonicalTarget);
         }
       }
       resdir = new File(basedir, "res");
